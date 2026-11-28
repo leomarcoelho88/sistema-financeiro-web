@@ -1,0 +1,263 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Financeiro Full Stack</title>
+  <style>
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+      --primary: #2563eb; --primary-hover: #1d4ed8; --success: #16a34a;
+      --danger: #dc2626; --border: #e2e8f0; --radius: 10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+    .container { max-width: 1050px; margin: 0 auto; padding: 20px; }
+    .btn { padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.92rem; transition: 0.15s; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-success { background: #dcfce7; color: var(--success); }
+    .alert { padding: 10px 12px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 14px; }
+    .alert-error { background: #fee2e2; color: #991b1b; }
+    .alert-success { background: #dcfce7; color: #166534; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 20px; }
+    .header-inner { max-width: 1050px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .badge { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase; }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+    .badge-user { background: #e0f2fe; color: #075985; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: var(--surface); padding: 20px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .card h3 { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .card .value { font-size: 1.65rem; font-weight: 700; margin-top: 6px; }
+    .text-success { color: var(--success); }
+    .text-danger { color: var(--danger); }
+    .tx-form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+    @media (max-width: 850px) { .tx-form-grid { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; }
+    input:focus, select:focus { outline: 2px solid #bfdbfe; border-color: var(--primary); }
+    .filters-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filters-bar input, .filters-bar select { width: auto; min-width: 170px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+    .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 0.88rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div id="app-view">
+    <header>
+      <div class="header-inner">
+        <div><strong>Gestão Financeira</strong><span id="user-badge" class="badge badge-user" style="margin-left: 8px;">ABERTO</span></div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span id="user-info" style="font-size: 0.9rem; color: var(--muted);">Acesso Direto</span>
+          <button id="toggle-admin-btn" class="btn btn-sm btn-outline hidden">Painel Admin</button>
+        </div>
+      </div>
+    </header>
+    <div class="container">
+      <div id="app-alert" class="alert hidden"></div>
+      <section id="finance-section">
+        <div class="summary-grid">
+          <div class="card"><h3>Saldo Atual</h3><div id="sum-balance" class="value">R$ 0,00</div></div>
+          <div class="card"><h3>Total de Receitas</h3><div id="sum-income" class="value text-success">R$ 0,00</div></div>
+          <div class="card"><h3>Total de Despesas</h3><div id="sum-expense" class="value text-danger">R$ 0,00</div></div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <h3 id="tx-form-title" style="margin-bottom: 14px;">Nova Transação</h3>
+          <form id="tx-form" class="tx-form-grid">
+            <input type="hidden" id="tx-id" />
+            <div><label>Descrição</label><input type="text" id="tx-desc" required placeholder="Ex: Salário, Mercado..." /></div>
+            <div><label>Valor (R$)</label><input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" /></div>
+            <div><label>Tipo</label><select id="tx-type"><option value="income">Receita (+)</option><option value="expense">Despesa (-)</option></select></div>
+            <div><label>Categoria</label><select id="tx-category"><option value="Salário">Salário</option><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Geral">Geral</option></select></div>
+            <div><label>Data</label><input type="date" id="tx-date" required /></div>
+            <div style="display: flex; gap: 6px;"><button type="submit" class="btn btn-primary" id="tx-submit-btn">Salvar</button><button type="button" class="btn btn-outline hidden" id="tx-cancel-btn">Cancelar</button></div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="filters-bar">
+            <input type="text" id="filter-search" placeholder="Buscar descrição..." />
+            <select id="filter-type"><option value="all">Todos os tipos</option><option value="income">Receitas</option><option value="expense">Despesas</option></select>
+            <select id="filter-category"><option value="all">Todas categorias</option><option value="Salário">Salário</option><option value="Alimentação">Alimentação</option><option value="Moradia">Moradia</option><option value="Transporte">Transporte</option><option value="Lazer">Lazer</option><option value="Geral">Geral</option></select>
+            <button id="apply-filters-btn" class="btn btn-outline">Filtrar</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th>Valor</th><th>Ações</th></tr></thead><tbody id="tx-tbody"></tbody></table></div>
+          <div class="pagination"><span id="page-info">Página 1 de 1</span><div style="display: flex; gap: 8px;"><button id="prev-page-btn" class="btn btn-sm btn-outline">Anterior</button><button id="next-page-btn" class="btn btn-sm btn-outline">Próxima</button></div></div>
+        </div>
+      </section>
+      <section id="admin-section" class="hidden">
+        <div class="card" style="margin-bottom: 24px;">
+          <h3 style="margin-bottom: 14px;">Gerenciamento de Usuários</h3>
+          <div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ação</th></tr></thead><tbody id="admin-users-tbody"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom: 14px;">Logs de Auditoria Recentes</h3>
+          <div class="table-wrap"><table><thead><tr><th>Data/Hora</th><th>Ação</th><th>Alvo</th></tr></thead><tbody id="admin-logs-tbody"></tbody></table></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script>
+    let currentUser = { id: 'public-visitor-1', name: 'Acesso Direto', role: 'user' };
+    let currentPage = 1, totalPages = 1, showingAdmin = false;
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function showAlert(id, msg, type = 'error') {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.className = `alert alert-${type}`; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    async function api(url, options = {}) {
+      const res = await fetch(url, { credentials: 'include', headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+      return data;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    async function loadTransactions() {
+      const params = new URLSearchParams({
+        page: currentPage,
+        limit: 10,
+        type: document.getElementById('filter-type').value,
+        category: document.getElementById('filter-category').value,
+        search: document.getElementById('filter-search').value
+      });
+      const data = await api(`/api/transactions?${params.toString()}`);
+      document.getElementById('sum-balance').textContent = brl.format(data.summary.balance);
+      document.getElementById('sum-income').textContent = brl.format(data.summary.income);
+      document.getElementById('sum-expense').textContent = brl.format(data.summary.expense);
+      totalPages = data.totalPages;
+      document.getElementById('page-info').textContent = `Página ${data.page} de ${data.totalPages} (${data.total} registros)`;
+      const tbody = document.getElementById('tx-tbody');
+      tbody.innerHTML = '';
+      if (!data.items.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Nenhuma transação encontrada.</td></tr>';
+        return;
+      }
+      data.items.forEach(item => {
+        const tr = document.createElement('tr'), isIncome = item.type === 'income';
+        tr.innerHTML = `<td>${item.date.split('-').reverse().join('/')}</td><td>${escapeHtml(item.description)}</td><td>${escapeHtml(item.category)}</td><td>${isIncome ? 'Receita' : 'Despesa'}</td><td class="${isIncome ? 'text-success' : 'text-danger'}" style="font-weight:600;">${isIncome ? '+' : '-'} ${brl.format(item.amount)}</td><td><button class="btn btn-sm btn-outline" onclick='editTx(${JSON.stringify(item)})'>Editar</button> <button class="btn btn-sm btn-danger" onclick="deleteTx('${item.id}')">Excluir</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('tx-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const id = document.getElementById('tx-id').value;
+        const payload = {
+          description: document.getElementById('tx-desc').value,
+          amount: parseFloat(document.getElementById('tx-amount').value),
+          type: document.getElementById('tx-type').value,
+          category: document.getElementById('tx-category').value,
+          date: document.getElementById('tx-date').value
+        };
+        if (id) {
+          await api(`/api/transactions/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+          showAlert('app-alert', 'Transação atualizada!', 'success');
+        } else {
+          await api('/api/transactions', { method: 'POST', body: JSON.stringify(payload) });
+          showAlert('app-alert', 'Transação adicionada!', 'success');
+        }
+        resetTxForm();
+        await loadTransactions();
+      } catch (err) {
+        showAlert('app-alert', err.message, 'error');
+      }
+    });
+
+    window.editTx = (item) => {
+      document.getElementById('tx-form-title').textContent = 'Editar Transação';
+      document.getElementById('tx-id').value = item.id;
+      document.getElementById('tx-desc').value = item.description;
+      document.getElementById('tx-amount').value = item.amount;
+      document.getElementById('tx-type').value = item.type;
+      document.getElementById('tx-category').value = item.category;
+      document.getElementById('tx-date').value = item.date;
+      document.getElementById('tx-cancel-btn').classList.remove('hidden');
+    };
+
+    window.deleteTx = async (id) => {
+      if (!confirm('Deseja realmente excluir esta transação?')) return;
+      try {
+        await api(`/api/transactions/${id}`, { method: 'DELETE' });
+        showAlert('app-alert', 'Transação excluída.', 'success');
+        await loadTransactions();
+      } catch (err) {
+        showAlert('app-alert', err.message, 'error');
+      }
+    };
+
+    function resetTxForm() {
+      document.getElementById('tx-form-title').textContent = 'Nova Transação';
+      document.getElementById('tx-id').value = '';
+      document.getElementById('tx-form').reset();
+      document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('tx-cancel-btn').classList.add('hidden');
+    }
+
+    document.getElementById('tx-cancel-btn').addEventListener('click', resetTxForm);
+    document.getElementById('apply-filters-btn').addEventListener('click', () => { currentPage = 1; loadTransactions(); });
+    document.getElementById('prev-page-btn').addEventListener('click', () => { if (currentPage > 1) { currentPage--; loadTransactions(); } });
+    document.getElementById('next-page-btn').addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; loadTransactions(); } });
+
+    document.getElementById('toggle-admin-btn').addEventListener('click', async () => {
+      showingAdmin = !showingAdmin;
+      document.getElementById('finance-section').classList.toggle('hidden', showingAdmin);
+      document.getElementById('admin-section').classList.toggle('hidden', !showingAdmin);
+      document.getElementById('toggle-admin-btn').textContent = showingAdmin ? 'Voltar ao Financeiro' : 'Painel Admin';
+      if (showingAdmin) await loadAdminData();
+    });
+
+    async function loadAdminData() {
+      try {
+        const [{ users }, { logs }] = await Promise.all([api('/api/admin/users'), api('/api/admin/audit-logs')]);
+        document.getElementById('admin-users-tbody').innerHTML = users.map(u => `<tr><td>${escapeHtml(u.name || '-')}</td><td>${escapeHtml(u.email)}</td><td>${u.role}</td><td>${u.active ? '<span class="text-success">Ativo</span>' : '<span class="text-danger">Desativado</span>'}</td><td>${u.id === currentUser.id ? '<em>Você</em>' : `<button class="btn btn-sm ${u.active ? 'btn-danger' : 'btn-success'}" onclick="toggleUserStatus('${u.id}', ${!u.active})">${u.active ? 'Desativar' : 'Ativar'}</button>`}</td></tr>`).join('');
+        document.getElementById('admin-logs-tbody').innerHTML = logs.map(l => `<tr><td>${new Date(l.created_at).toLocaleString('pt-BR')}</td><td>${escapeHtml(l.action)}</td><td>${escapeHtml(l.details?.target_email || l.target_user_id)}</td></tr>`).join('');
+      } catch (err) {
+        showAlert('app-alert', err.message, 'error');
+      }
+    }
+
+    window.toggleUserStatus = async (id, active) => {
+      try {
+        await api(`/api/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ active }) });
+        showAlert('app-alert', 'Status atualizado.', 'success');
+        await loadAdminData();
+      } catch (err) {
+        showAlert('app-alert', err.message, 'error');
+      }
+    };
+
+    async function initApp() {
+      try {
+        const data = await api('/api/auth/me');
+        if (data && data.user) currentUser = data.user;
+      } catch {
+        // Continua em modo de acesso direto mesmo sem sessão
+      }
+      document.getElementById('user-info').textContent = currentUser.name || 'Acesso Direto';
+      const badge = document.getElementById('user-badge');
+      badge.textContent = (currentUser.role || 'aberto').toUpperCase();
+      badge.className = `badge ${currentUser.role === 'admin' ? 'badge-admin' : 'badge-user'}`;
+      document.getElementById('toggle-admin-btn').classList.toggle('hidden', currentUser.role !== 'admin');
+      resetTxForm();
+      await loadTransactions();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
